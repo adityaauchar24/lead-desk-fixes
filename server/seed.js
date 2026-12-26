@@ -32,7 +32,10 @@ const messages = [
 const insertLead = db.prepare(
   'INSERT INTO leads (name, email, phone, message, team, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
 );
-const insertNote = db.prepare('INSERT INTO notes (lead_id, author_id, body, created_at) VALUES (?, ?, ?, ?)');
+// FIX (Bug 5): write both `body` and `content` for new notes.
+const insertNote = db.prepare(
+  'INSERT INTO notes (lead_id, author_id, body, content, created_at) VALUES (?, ?, ?, ?, ?)',
+);
 
 const now = Date.now();
 for (let i = 0; i < 400; i++) {
@@ -42,7 +45,6 @@ for (let i = 0; i < 400; i++) {
   const owners = team === 'sales' ? [2, 4, null] : [3, 5, null];
   const created = new Date(now - i * 97 * 60 * 1000).toISOString();
   const { lastInsertRowid } = insertLead.run(
-    `${first} ${last}`,
     `${first}.${last}${i}@mail.example`.toLowerCase(),
     `98${String(10000000 + i * 7919).slice(0, 8)}`,
     messages[i % messages.length],
@@ -51,7 +53,8 @@ for (let i = 0; i < 400; i++) {
     created,
   );
   for (let n = 0; n < i % 3; n++) {
-    insertNote.run(lastInsertRowid, team === 'sales' ? 2 : 3, `Follow-up ${n + 1}: called, waiting on a reply.`, created);
+    const body = `Follow-up ${n + 1}: called, waiting on a reply.`;
+    insertNote.run(lastInsertRowid, team === 'sales' ? 2 : 3, body, body, created);
   }
 }
 
